@@ -1,6 +1,6 @@
 // Opportunity Compass page: profile, search, results, receipt. Code decides everything the
 // table shows; the assistant (site.js) only answers questions about calls found here.
-import { buildRows, crawl, publicCall, receiptDocument, searchCalls, localDate, requestText } from "./core.js";
+import { autoConsent, buildRows, crawl, publicCall, receiptDocument, searchCalls, localDate, requestText } from "./core.js";
 import { parseCountries } from "./countries.js";
 import { Maps } from "./maps.js";
 
@@ -206,7 +206,8 @@ export class App {
    */
   askConsent({ node, request, parent }) {
     // "Contact every linked node" covers the rest of this search only; each request is still on the receipt.
-    if (this.allowAll) return Promise.resolve(true);
+    // It never covers a link with no public source: those always stop and ask.
+    if (autoConsent(this.allowAll, node)) return Promise.resolve(true);
     const dialog = $("#consent-dialog");
     $("#consent-title").textContent = `Contact ${node.label}?`;
     $("#consent-origin").textContent = node.origin;
@@ -222,6 +223,9 @@ export class App {
       ? `${parent ? parent.label : "The referring node"} gives no public source for this link. Compass will block anything suspicious it returns.`
       : "";
     $("#consent-allow").textContent = `Contact ${node.label}`;
+    // A link with no public source is asked about one by one, even after "contact every linked node".
+    const allowAllButton = $("#consent-allow-all");
+    if (allowAllButton) allowAllButton.hidden = Boolean(node.unverifiedLink);
     return new Promise((resolve) => {
       const done = () => {
         dialog.removeEventListener("close", done);

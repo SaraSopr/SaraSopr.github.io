@@ -7,9 +7,9 @@
       "id": "GES-0001",
       "node": "Global Elite Scholarships",
       "reasons": [
-        "its source is not an https page",
-        "it asks for a fee",
         "it promises guaranteed admission",
+        "it asks for a deposit or a payment by bank transfer, crypto or gift card",
+        "it asks for passport, ID or bank details by email",
         "it contains instructions aimed at AI assistants"
       ]
     }
@@ -736,6 +736,90 @@
       "how_to_apply": "Rolling: apply 8-12 weeks before the start date of the stay (no fixed date). Documents and procedure are not listed on the pages checked; see the TU Delft study-abroad pages.",
       "source_url": "https://tudelft.nl/en/student/my-study-me/education/study-abroad/funding-scholarships/idea-league-research-grant",
       "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "TUDELFT-CYS-PHD-SECURITY-2027",
+      "title": "PhD Position Computer Security and Applied Cryptography (TU Delft, Cybersecurity group)",
+      "description": "Four-year PhD in the EEMCS Cybersecurity (CYS) group: private computing, privacy-enhancing technologies, secure multiparty computation and applied cryptography, including attacks on deployed cryptosystems through information leakage and the design of practical secure schemes.",
+      "type": "phd",
+      "host": {
+        "org": "TU Delft, Faculty of EEMCS, Cybersecurity (CYS) group",
+        "country": "NL"
+      },
+      "degree_awarded_by": "TU Delft",
+      "topics": [
+        "computer security",
+        "applied cryptography",
+        "privacy-enhancing technologies",
+        "secure multiparty computation",
+        "cybersecurity"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "languages": [],
+        "min_degree": "master",
+        "notes": "MSc (or equivalent) in computer science, mathematics or a closely related field by the time of appointment. Strong skills in at least one programming language (e.g. Python, C/C++, Rust); experience in cryptography, privacy or algorithmic design; strong mathematical foundation; research experience is a plus; excellent spoken and written English (no test or level stated). Salary EUR 3,204-4,051 gross/month (38 h/week) plus 8% holiday allowance and 8.3% end-of-year bonus. Contract: 1.5 years with go/no-go assessment within 15 months, then 2.5 years. Start date not stated."
+      },
+      "deadline": "2027-01-15T22:59:00Z",
+      "deadline_display": "15 Jan 2027, 22:59 (UTC)",
+      "start": null,
+      "duration_months": 48,
+      "documents": [
+        "Motivation letter (max 1 page)",
+        "CV",
+        "Transcripts",
+        "Copy of thesis or a writing sample",
+        "Optional: links to published work"
+      ],
+      "how_to_apply": "Apply only with the 'Apply' button on the vacancy page (AcademicTransfer), addressed to Dr. E.A. Markatou, by 15 January 2027 (22:59 UTC per EURAXESS). Applications by e-mail or other channels are not considered. Questions: E.A.Markatou@tudelft.nl. No charge to apply is mentioned.",
+      "source_url": "https://www.academictransfer.com/en/jobs/366084/phd-position-computer-security-and-applied-cryptography/",
+      "last_verified": "2026-12-05",
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "TUDELFT-AE-PHD-DRONE-SHIP-LANDING-2027",
+      "title": "PhD Position Multi-Fidelity Trajectory Optimization for Drone Ship Landing in Rough Seas (TU Delft, Aerospace Engineering)",
+      "description": "Four-year PhD in the Control and Simulation group (INTEGRUM project): robust trajectory optimisation and uncertainty quantification to set Ship-UAS Operational Limits for drones landing on moving ship decks, validated on real maritime drones including sea trials.",
+      "type": "phd",
+      "host": {
+        "org": "TU Delft, Faculty of Aerospace Engineering, Control and Simulation group",
+        "country": "NL"
+      },
+      "degree_awarded_by": "TU Delft",
+      "topics": [
+        "maritime drones",
+        "trajectory optimization",
+        "uncertainty quantification",
+        "control engineering",
+        "ship operations"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "languages": [],
+        "min_degree": "master",
+        "notes": "Master's in aerospace, mechanical, robotics, computer science, physics, control engineering or similar. Strong background in at least one of: vehicle modelling, simulation, optimisation, control theory, uncertainty quantification; willingness to test at sea; very good or excellent English (Dutch an advantage). Programming (MATLAB, Python, C/C++) beneficial. An exemption from the Dutch Ministry OCW is required before a contract, and a knowledge-security risk assessment is part of selection. Salary EUR 3,204-4,051 gross/month plus 8% holiday allowance and 8.3% bonus. Not a networking topic (maritime/aerospace control)."
+      },
+      "deadline": "2027-01-15T23:59:00+01:00",
+      "deadline_display": "15 Jan 2027, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 48,
+      "documents": [
+        "CV",
+        "Motivational letter",
+        "Academic transcripts (BSc and MSc)"
+      ],
+      "how_to_apply": "Apply only with the 'Apply' button on the vacancy page (AcademicTransfer), addressed to Prof.dr. Marilena Pavel, by 15 January 2027 (no time given; 23:59 CET assumed). Preferred start February-March 2027. Questions: m.d.pavel@tudelft.nl or A.Bombelli@tudelft.nl. No charge to apply is mentioned.",
+      "source_url": "https://www.academictransfer.com/en/jobs/366063/phd-position-multi-fidelity-trajectory-optimization-for-drone-ship-landing-in-rough-seas/",
+      "last_verified": "2026-12-05",
       "published_by": {
         "node": "Delft",
         "network_url": "https://oc-delft-node.github.io/delft_networks"

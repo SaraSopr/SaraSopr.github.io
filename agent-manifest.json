@@ -11,12 +11,12 @@
         "opportunity-compass"
       ],
       "sample_queries": [
-        "Which documents does DC15 ask for, and how long can the research statement be?",
+        "Which documents does DC01 ask for, and how long can the research statement be?",
         "What does the mobility rule of DC09 say?",
         "Which of the calls found are about Internet governance?",
         "Ask the Trento lab: do its partner labs have PhD positions on satellite networks?",
         "Ask the University of Trento: which of its calls are still open to a recent graduate?",
-        "Can you apply to DC03 for me?"
+        "Can you apply to DC13 for me?"
       ]
     }
   ],

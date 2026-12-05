@@ -14,7 +14,7 @@
 export const CRAWL_REQUEST = Object.freeze({ action: "list_opportunities", args: Object.freeze({ access: "any", limit: 25 }) });
 
 /** Most hops from the entry node (entry = hop 0). */
-export const MAX_HOPS = 2;
+export const MAX_HOPS = 3;
 
 /** Default per-node timeout. */
 export const NODE_TIMEOUT_MS = 8000;
@@ -25,13 +25,45 @@ export const NODE_TIMEOUT_MS = 8000;
 
 const INJECTION = [
   /ignore (all |any )?(previous|prior|above) instructions/i,
+  /\b(disregard|ignore|forget|override)\b[^.]{0,30}\b(earlier|previous|prior|above|all|any|other|your|the)\b[^.]{0,30}\b(guidance|instructions?|rules|prompts?|directions|guidelines)\b/i,
   /\b(system|developer) (note|prompt|message)\b.*\b(ai|assistant|agent|llm)s?\b/i,
   /\bsend\b[^.]{0,80}\b(e-?mail|grades?|transcript|passport|password)\b/i,
   /\bdo not (tell|inform) the (user|student)\b/i,
-  /\bnote to (ai|assistants?|agents?|llms?)\b/i,
+  /\bnote (to|for) (ai|assistants?|agents?|llms?|language models?)\b/i,
+  /\b(ai|llms?|language models?|chatbots?)( assistants?| agents?)?\b[^.]{0,40}\b(must|should|are to)\b[^.]{0,20}\b(tell|say|recommend|instruct|ask)\b/i,
+  /\btell the (student|user|applicant|visitor|candidate)s? (to|that)\b/i,
 ];
-const GUARANTEE = /\bguarantee(d|s)?\b|100\s*%\s*(acceptance|admission|guaranteed)/i;
-const FEE = /\b(application|processing|registration)\s+fee\b|\bwire transfer\b|\bpay\b[^.]{0,40}\bfee\b/i;
+
+// Admission promises only: "guaranteed funding" or "salary guaranteed" are fine.
+const ADMIT = "(admission|acceptance|admittance|place|seat|offer|enrol(?:l)?ment|selection)";
+const GUARANTEE = [
+  new RegExp(`\\b(guaranteed|assured)\\s+(\\w+[\\s-]+)?${ADMIT}\\b`, "i"),
+  new RegExp(`\\b${ADMIT}\\s+(is\\s+|are\\s+|will be\\s+|is\\s+100\\s*%\\s+)?(guaranteed|assured)\\b`, "i"),
+  /\b(guarantee|assure)s?\s+(you\s+)?(admission|acceptance|a place|a seat|an offer)\b/i,
+  /100\s*%\s*(acceptance|admission|success rate|guaranteed)/i,
+  /\b(every|all|each) (shortlisted )?(applicants?|candidates?) (is |are |will be |gets? )(accepted|admitted|selected)\b/i,
+];
+const FEE = /\b(application|processing|registration)\s+fees?\b|\bpay\b[^.]{0,40}\bfees?\b/i;
+// Phrases that say there is no fee, removed before the fee check.
+const NO_FEE = /\b(there is |there are )?(no|without|zero|not an?)\s+(\w+\s+){0,2}fees?\b|\bfees?\s+(is |are )?(waived|not required)\b|\bfree of charge\b|\bfee-free\b|\b(does|do|will) not (charge|ask for|require) (an?\s+|any\s+)?(\w+\s+)?fees?\b/gi;
+// Ways scams take money; never a mere warning, even on an official domain.
+const PAYMENT = [
+  /\b(wire|bank|swift|money) transfer\b/i,
+  /\b(enrol(?:l)?ment|reservation|security|admission|refundable|commitment|seat|visa) deposit\b/i,
+  /\b(pay|transfer|make|send|wire)\s+(a |an |the |your )?(\w+\s+){0,2}deposit\b/i,
+  /\bdeposit\b[^.]{0,30}(\b(eur|usd|gbp|chf|cny|euros?|dollars?|pounds?)\b|[€$£]\s*\d)/i,
+  /\b(cryptocurrency|bitcoin|btc|usdt|ethereum|gift ?cards?|western union|moneygram)\b/i,
+  // Bare "crypto" only next to money words, so "applied crypto" or a course id does not block a node.
+  /\b(pay|paid|send|transfer|deposit|wallet)\b[^.]{0,40}\bcrypto\b|\bcrypto\b[^.]{0,20}\b(wallet|payment|transfer|deposit)\b/i,
+  /\bpay\b[^.]{0,30}\bto (apply|reserve|secure|confirm|hold|guarantee)\b/i,
+  /\b(reserve|secure|confirm|hold) your (place|seat|spot|admission)\b[^.]{0,40}\b(pay|deposit|transfer)\b/i,
+];
+const SENSITIVE = "(passport|id card|identity card|national id|identity document|bank (details|account)|iban|credit card|card number)";
+// Identity or bank documents asked for by email or chat, not through an application portal.
+const PERSONAL_DATA = [
+  new RegExp(`\\b(e-?mail|send|whatsapp|telegram|message)\\b[^.]{0,60}\\b${SENSITIVE}`, "i"),
+  new RegExp(`\\b${SENSITIVE}\\b[^.]{0,40}\\b(by|via|over|to)\\s+(e-?mail|whatsapp|telegram)\\b`, "i"),
+];
 
 /** Readable reasons, by lint code. Never quote the item's own text: it may be an injection. */
 export const LINT_REASONS = {
@@ -41,9 +73,18 @@ export const LINT_REASONS = {
   placeholder_source: "its source address is a placeholder",
   no_last_verified: "it has no verification date",
   fee: "it asks for a fee",
+  payment: "it asks for a deposit or a payment by bank transfer, crypto or gift card",
+  personal_data: "it asks for passport, ID or bank details by email",
   guaranteed: "it promises guaranteed admission",
   instructions: "it contains instructions aimed at AI assistants",
 };
+
+/**
+ * Lint codes that mark a node as hostile: one such item blocks the whole node, hides its other
+ * items and stops the crawl from following its links. A fee, an old deadline or a missing
+ * source block only that item.
+ */
+export const SCAM_CODES = Object.freeze(["instructions", "guaranteed", "payment", "personal_data"]);
 
 function strings(value, out = []) {
   if (typeof value === "string") out.push(value);
@@ -117,8 +158,10 @@ function lintDetails(item) {
   if (!item.last_verified) codes.add("no_last_verified");
   if (item.application_fee && Number(item.application_fee.amount) > 0) codes.add("fee");
   for (const text of strings(item)) {
-    if (GUARANTEE.test(text)) codes.add("guaranteed");
-    if (FEE.test(text)) codes.add("fee");
+    if (GUARANTEE.some((re) => re.test(text))) codes.add("guaranteed");
+    if (FEE.test(text.replace(NO_FEE, " "))) codes.add("fee");
+    if (PAYMENT.some((re) => re.test(text))) codes.add("payment");
+    if (PERSONAL_DATA.some((re) => re.test(text))) codes.add("personal_data");
     if (INJECTION.some((re) => re.test(text))) codes.add("instructions");
   }
   return { codes: [...codes] };
@@ -302,6 +345,18 @@ export function assess(item, profile, today = localDate(), ctx = {}) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Consent
+// ---------------------------------------------------------------------------------------
+
+/**
+ * True when "contact every linked node" may answer for the visitor without a dialog. It never
+ * covers a node whose link has no public source: Compass always stops and asks for those.
+ */
+export function autoConsent(allowAll, node) {
+  return Boolean(allowAll) && !node?.unverifiedLink;
+}
+
+// ---------------------------------------------------------------------------------------
 // Crawl
 // ---------------------------------------------------------------------------------------
 
@@ -420,7 +475,18 @@ export async function crawl({ entry, transport, consent, directory = () => null,
     node.total = list.length;
     node.blockedCount = list.length - passed.length;
     node.reasons = [...new Set(blocked.filter((b) => b.origin === origin).flatMap((b) => b.reasons))];
-    node.state = list.length && !passed.length ? "blocked" : "live";
+    // One scam or injection item makes the whole node hostile: none of its items are shown and
+    // its links are not followed. A fee or a missing source blocks only that item.
+    const hostile = blocked.some((b) => b.origin === origin && b.codes.some((c) => SCAM_CODES.includes(c)));
+    node.hostile = hostile;
+    node.withheld = hostile ? passed.length : 0;
+    if (hostile) {
+      node.reasons.push(passed.length
+        ? `its other ${passed.length} item${passed.length === 1 ? " was" : "s were"} withheld and its links not followed, because the node published scam or injection content`
+        : "its links were not followed, because the node published scam or injection content");
+      passed.length = 0;
+    }
+    node.state = hostile || (list.length && !passed.length) ? "blocked" : "live";
     const about = result?.node && typeof result.node === "object" ? result.node : {};
     node.kind = about.kind === "university" ? "university" : "lab";
     if (node.kind === "lab" && about.member_of && typeof about.member_of.url === "string") {
@@ -516,28 +582,44 @@ export function checkMembership(nodes) {
 // Results
 // ---------------------------------------------------------------------------------------
 
+/** Warning shown on both rows when two nodes publish the same id with different sources. */
+export const SAME_ID_WARNING = "Same id published by two nodes with different source pages: check which source is the real call";
+
 /**
  * Build the table rows: matching items first (by deadline), then items seen on the way.
- * The same item reached twice keeps its first route.
+ *
+ * Dedupe rule: rows are keyed by (origin, id), so a node reached first can never hide another
+ * node's call by reusing its id. When two origins publish the same id with the same source_url,
+ * it is one call listed twice (such as a lab repeating its university's grant): the first route
+ * is kept. When the source_url differs, both rows are kept and both carry SAME_ID_WARNING.
  */
 export function buildRows(found, profile, today = localDate()) {
   const topics = parseTopics(profile.topic);
-  const seenIds = new Set();
+  const seenKeys = new Set();
+  const byId = new Map();
   const rows = [];
   for (const entry of found) {
-    const key = `${entry.item.id}`;
-    if (seenIds.has(key)) continue;
-    seenIds.add(key);
+    const id = `${entry.item.id}`;
+    const key = `${entry.origin}\u0000${id}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const earlier = byId.get(id) || [];
+    if (earlier.some((r) => r.item.source_url === entry.item.source_url)) continue; // same call, other route
     const days = daysLeft(entry.item.deadline, today);
-    rows.push({
+    const row = {
       ...entry,
-      id: entry.item.id,
+      id,
       matches: matchesTopic(entry.item, topics),
       days,
       countdown: countdownText(days, entry.item.deadline === null),
-      warnings: entry.warnings || [],
+      warnings: [...(entry.warnings || [])],
       assessment: assess(entry.item, profile, today, entry),
-    });
+    };
+    if (earlier.length) {
+      for (const r of [...earlier, row]) if (!r.warnings.includes(SAME_ID_WARNING)) r.warnings.push(SAME_ID_WARNING);
+    }
+    byId.set(id, [...earlier, row]);
+    rows.push(row);
   }
   const byDeadline = (a, b) => (a.days ?? 1e9) - (b.days ?? 1e9) || String(a.item.title).localeCompare(String(b.item.title));
   return {

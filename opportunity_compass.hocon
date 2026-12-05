@@ -10,12 +10,12 @@
     "metadata": {
         "description": "Ask about a research call that Opportunity Compass found: its published rules, deadline, documents and how to apply, with the source.",
         "sample_queries": [
-            "Which documents does DC15 ask for, and how long can the research statement be?",
+            "Which documents does DC01 ask for, and how long can the research statement be?",
             "What does the mobility rule of DC09 say?",
             "Which of the calls found are about Internet governance?",
             "Ask the Trento lab: do its partner labs have PhD positions on satellite networks?",
             "Ask the University of Trento: which of its calls are still open to a recent graduate?",
-            "Can you apply to DC03 for me?"
+            "Can you apply to DC13 for me?"
         ]
     },
 
@@ -106,7 +106,7 @@ How to work:
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The call id or the node, and the question, such as: RESILIOUS-DC14: is a start date stated? or: Trento lab: do your partner labs have positions on underwater networks?"
+                            "description": "The call id or the node, and the question, such as: RESILIOUS-DC04: is a start date stated? or: Trento lab: do your partner labs have positions on underwater networks?"
                         }
                     },
                     "required": ["request"]

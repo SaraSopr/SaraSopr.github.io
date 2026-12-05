@@ -22,7 +22,7 @@ export function registerActions(actions) {
           type: "string",
           minLength: 1,
           maxLength: 80,
-          description: "Optional call id, such as DC15 or RESILIOUS-DC15, when the visitor names another call.",
+          description: "Optional call id, such as DC13 or RESILIOUS-DC13, when the visitor names another call.",
         },
       },
     },
