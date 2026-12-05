@@ -48,7 +48,7 @@
   },
   "london": {
     "name": "London",
-    "state": "live",
+    "state": "partner",
     "lat": 51.52,
     "lon": -0.04,
     "institutions": [
@@ -621,50 +621,6 @@
       "px": [
         389.4,
         304.1
-      ]
-    }
-  },
-  "hamilton": {
-    "name": "Hamilton",
-    "state": "live",
-    "lat": -37.79,
-    "lon": 175.32,
-    "institutions": [
-      "University of Waikato"
-    ],
-    "source": "https://pedrobmarcos.github.io/papers/rp_pam22.pdf",
-    "world": {
-      "x": 92.33,
-      "y": 77
-    },
-    "europe": {
-      "x": 357.16,
-      "y": 334.61,
-      "px": [
-        2714.4,
-        1572.6
-      ]
-    }
-  },
-  "guangzhou": {
-    "name": "Guangzhou",
-    "state": "live",
-    "lat": 22.89,
-    "lon": 113.48,
-    "institutions": [
-      "The Hong Kong University of Science and Technology (Guangzhou)"
-    ],
-    "source": "https://www.usenix.org/conference/nsdi24/presentation/wei",
-    "world": {
-      "x": 79.35,
-      "y": 33.22
-    },
-    "europe": {
-      "x": 244.31,
-      "y": 144.58,
-      "px": [
-        1856.8,
-        679.5
       ]
     }
   },
