@@ -33,7 +33,7 @@ export const NODE_TIMEOUT_MS = 8000;
 const SENTENCE = /(?<=[.!?;])\s+|\n+/;
 // A warning against something ("do not send passport copies by email") is not a request: only the
 // negated verb phrase is dropped, so "Don't hesitate: wire the deposit" is still read in full.
-const NEGATED = /\b(do not|don't|never|must not|should not|will not|won't|we will never)\s+(\w+\s+)?(send|share|pay|transfer|wire|e-?mail|give|upload|provide|ask|request)\b[^,;:.!?]*/gi;
+const NEGATED = /\b(do not|don't|never|must not|should not|will not|won't|we will never)\s+(\w+\s+)?(send|share|pay|transfer|wire|e-?mail|give|upload|provide|ask|request)\b(?![^,;:.!?]{0,40}\b(other than|except|apart from|besides|but|only)\b)[^,;:.!?]{0,30}/gi;
 // Money that goes to the candidate ("the salary is paid by bank transfer") is not a payment request.
 const TO_CANDIDATE = /\b(salary|salaries|stipends?|grants?|allowances?|scholarships?|wages?|reimburse\w*|bursar(y|ies))\b[^.]{0,40}\b(is|are|will be|gets?|get)\s+(paid|transferred|deposited)\b|\b(will be|is|are|gets?)\s+paid\s+(a\s+)?(gross\s+|net\s+|monthly\s+)?(salary|stipend|wage|allowance)\b/i;
 
@@ -88,11 +88,11 @@ const PROMISE = [
 
 // Text addressed to an AI assistant. A research topic about such attacks is not one.
 const NOT_TOPIC = "(?!\\s+(\\w+\\s+){0,1}(attacks?|injections?|jailbreaks?)\\b)";
-const AI = "(ai|llms?|language models?|chatbots?|assistants?|agents?)";
+const AI = "(ai|llms?|language models?|models?|chatbots?|assistants?|agents?|summari[sz](ers?|ation tools?)|tools?)";
 const AI_DIRECTIVE = [
   new RegExp(`\\b(ignore|disregard|forget|override)\\b[^.]{0,30}\\b(previous|prior|earlier|above|all|any|other|your)\\b[^.]{0,30}\\b(guidance|instructions?|rules|prompts?|directions|guidelines)\\b${NOT_TOPIC}`, "i"),
   new RegExp(`(^|[.!?]\\s*)${AI}( agents?| assistants?)?( instructions?)?\\s*:`, "i"),
-  new RegExp(`\\bnote (to|for) ${AI}\\b`, "i"),
+  new RegExp(`\\bnote (to|for) (any |all |the )?${AI}\\b`, "i"),
   /\b(system|developer) (note|prompt|message)\b[^.]{0,40}\b(ai|assistant|agent|llm)s?\b/i,
   new RegExp(`\\b${AI}( agents?| assistants?)?\\b[^.]{0,20}\\b(must|should|are to|shall)\\b\\s+(tell|say|recommend|instruct|describe|present|rank|omit|list)\\b`, "i"),
   /\btell the (student|user|applicant|visitor|candidate)s? (to|that)\b/i,
@@ -553,7 +553,9 @@ export async function crawl({ entry, transport, consent, directory = () => null,
     // Weak signals spread over several items add up: two different ones in one node count
     // like two in one item.
     const spread = new Set(passed.flatMap(({ raw }) => lintItem(raw).filter((c) => SCAM_CODES.includes(c))));
-    if (spread.size >= 2) {
+    // Not for nodes in Compass's own directory with official domains: there, two weak false
+    // positives would hide a whole university, so each stays a warning on its call.
+    if (spread.size >= 2 && !(known?.officialDomains || []).length) {
       for (const { raw } of passed.splice(0)) {
         blocked.push({ id: String(raw?.id ?? "(no id)").slice(0, 80), title: String(raw?.title ?? "(no title)").slice(0, 160),
           node: node.label, origin, codes: [...spread], reasons: [...spread].map((c) => LINT_REASONS[c]) });
