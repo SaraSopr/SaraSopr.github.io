@@ -70,10 +70,13 @@ export class AssistantMount {
       return;
     }
     if (AssistantMount.needsKey && !AssistantMount.engine.byokKey) {
-      note.textContent = "Add your AI provider key under Model and key first.";
+      note.textContent = "The question is ready. First connect an AI provider in the panel that just opened (Connect with Otari, or paste your own key and select Save and start), then select Ask.";
+      note.classList.add("ask-note-warn");
+      document.querySelector("#model-key-btn")?.click();
       return;
     }
     note.textContent = "";
+    note.classList.remove("ask-note-warn");
     App.page.selectCall(id || null);
     const input = document.querySelector("#ns-input");
     const send = document.querySelector("#ns-send");

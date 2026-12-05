@@ -313,3 +313,12 @@ body > dialog button { margin-right: 8px; }
 /* Labels sit on a light card so dots and borders behind them never cut the text. */
 .travel-frame .map-label.node { background: rgba(255, 255, 255, 0.9); padding: 3px 7px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(23, 33, 43, 0.08); }
 .travel-frame .map-label.node .uni-count { white-space: nowrap; }
+
+/* Shown when Ask cannot run yet: it must be seen, not a grey footnote. */
+#ask-note.ask-note-warn {
+  color: #6b3a00;
+  background: #fff4e0;
+  border-left: 4px solid #c77700;
+  padding: .6rem .75rem;
+  font-weight: 600;
+}
