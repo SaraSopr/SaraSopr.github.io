@@ -310,3 +310,6 @@ body > dialog button { margin-right: 8px; }
 .ask-body > #assistant-status { grid-column: 2; margin: 0; }
 .ask-body > #agent-app { grid-column: 2; }
 @media (max-width: 860px) { .ask-body > #ask-form, .ask-body > #assistant-status, .ask-body > #agent-app { grid-column: 1; grid-row: auto; } }
+/* Labels sit on a light card so dots and borders behind them never cut the text. */
+.travel-frame .map-label.node { background: rgba(255, 255, 255, 0.9); padding: 3px 7px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(23, 33, 43, 0.08); }
+.travel-frame .map-label.node .uni-count { white-space: nowrap; }

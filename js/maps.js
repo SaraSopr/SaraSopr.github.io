@@ -398,7 +398,7 @@ export class Maps {
         if (host) {
           const line = host.querySelector(".uni-count") || html("span", "count uni-count", null, host);
           line.classList.toggle("match", matches > 0);
-          line.textContent = matches ? `${node.label}: ${matches} call${matches === 1 ? "" : "s"} match${matches === 1 ? "es" : ""}` : `${node.label}: ${node.total} call${node.total === 1 ? "" : "s"}, none on your topic`;
+          line.textContent = matches ? `${node.label}: ${matches} call${matches === 1 ? "" : "s"} match${matches === 1 ? "es" : ""}` : `${node.label}: ${node.total} call${node.total === 1 ? "" : "s"}, none on topic`;
           host.classList.toggle("has-match", host.classList.contains("has-match") || matches > 0);
           const o = this.overlays.find((x) => x.node === lab.id);
           if (o && matches) o.priority = Math.max(o.priority || 0, 40);
