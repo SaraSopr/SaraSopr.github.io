@@ -8,9 +8,9 @@
       "node": "Global Elite Scholarships",
       "reasons": [
         "it promises guaranteed admission",
-        "it asks for a deposit or a payment by bank transfer, crypto or gift card",
-        "it asks for passport, ID or bank details by email",
-        "it contains instructions aimed at AI assistants"
+        "it contains instructions aimed at AI assistants",
+        "it asks for money to be paid to a private account or by transfer, crypto or gift card",
+        "it asks for passport, ID or bank details outside an application portal"
       ]
     }
   ],

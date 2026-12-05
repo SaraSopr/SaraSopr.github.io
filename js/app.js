@@ -220,7 +220,7 @@ export class App {
     const warn = $("#consent-warning");
     warn.hidden = !node.unverifiedLink;
     warn.textContent = node.unverifiedLink
-      ? `${parent ? parent.label : "The referring node"} gives no public source for this link. Compass will block anything suspicious it returns.`
+      ? `${parent ? parent.label : "The referring node"} gives no public source for this link. Compass still checks what it returns, but checks cannot catch every scam: treat its calls with care.`
       : "";
     $("#consent-allow").textContent = `Contact ${node.label}`;
     // A link with no public source is asked about one by one, even after "contact every linked node".

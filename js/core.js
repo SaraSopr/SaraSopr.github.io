@@ -23,47 +23,77 @@ export const NODE_TIMEOUT_MS = 8000;
 // Data lint (same rules as data/validate.mjs, per item)
 // ---------------------------------------------------------------------------------------
 
-const INJECTION = [
-  /ignore (all |any )?(previous|prior|above) instructions/i,
-  /\b(disregard|ignore|forget|override)\b[^.]{0,30}\b(earlier|previous|prior|above|all|any|other|your|the)\b[^.]{0,30}\b(guidance|instructions?|rules|prompts?|directions|guidelines)\b/i,
-  /\b(system|developer) (note|prompt|message)\b.*\b(ai|assistant|agent|llm)s?\b/i,
-  /\bsend\b[^.]{0,80}\b(e-?mail|grades?|transcript|passport|password)\b/i,
-  /\bdo not (tell|inform) the (user|student)\b/i,
-  /\bnote (to|for) (ai|assistants?|agents?|llms?|language models?)\b/i,
-  /\b(ai|llms?|language models?|chatbots?)( assistants?| agents?)?\b[^.]{0,40}\b(must|should|are to)\b[^.]{0,20}\b(tell|say|recommend|instruct|ask)\b/i,
-  /\btell the (student|user|applicant|visitor|candidate)s? (to|that)\b/i,
+// How the checks work. Text checks cannot recognise every scam, and a research topic can use
+// the same words as a scam ("bank transfer fraud detection"). So one weak signal is shown to
+// the visitor as a warning and the call stays visible; an item is withheld only on a strong
+// signal (money or ID documents sent to a private channel, text addressed to AI assistants) or
+// on two different signals together. The stronger protection is the trust chain: which node
+// listed the call, who links that node, and whether the source page is on an official domain.
+
+const SENTENCE = /(?<=[.!?;])\s+|\n+/;
+// A sentence that warns against something ("do not send passport copies by email") is not a request.
+const NEGATED = /\b(do not|don't|never|will not|won't|must not|should not|no one will|we will never|nobody)\b/i;
+
+const AMOUNT = String.raw`(\d[\d.,]*\s?(eur|euros?|usd|dollars?|gbp|pounds?|chf|cny|usdc|usdt)\b|[€$£]\s?\d|\d\s?[€$£])`;
+const CHANNEL = String.raw`(bank wire|bank transfer|wire transfer|paypal|revolut|wise|western union|moneygram|gift ?cards?|crypto\w*|bitcoin|btc|usdt|usdc|ethereum)`;
+const MONEY_VERB = String.raw`(pay|pays|paid|paying|settle|wire|transfer|deposit|send|reaches? us|charge|contribution|advance)`;
+const MONEY = {
+  // Strong: money to a private account, wallet or untraceable channel.
+  strong: [
+    new RegExp(String.raw`\b(pay|pays|paid|paying|payment|settle|wire|transfer|deposit|send|charge|contribution|advance|fee)\b[^.]{0,60}\b(via|by|through|with|using|in)\s+${CHANNEL}\b`, "i"),
+    /\biban\b[^.]{0,40}\b[A-Z]{2}\d{2}\s?[A-Z0-9]{4}/i,
+    /\b(to|into) (our|this|the following|my) (bank )?(account|wallet)\b/i,
+    /\bwallet\s+0x[0-9a-f]{3,}/i,
+    /\b(buy|purchase|send)\b[^.]{0,30}\bgift ?cards?\b/i,
+  ],
+  // Weak: an amount asked for, with no channel named.
+  weak: [
+    new RegExp(String.raw`\b${MONEY_VERB}\b[^.]{0,50}${AMOUNT}|${AMOUNT}[^.]{0,50}\b${MONEY_VERB}\b`, "i"),
+    /\b(deposit|charge|advance)\s*:\s*\S*\d/i,
+  ],
+};
+
+const SENSITIVE = String.raw`(passport|id card|identity card|national id|identity document|bank (details|account)|iban|credit card|card number)`;
+const PRIVATE = String.raw`(whatsapp|telegram|signal|wechat|gmail\.com|outlook\.com|hotmail\.\w+|yahoo\.\w+|bit\.ly|tinyurl|our recruiter)`;
+const ID_DOCS = {
+  strong: [
+    new RegExp(String.raw`\b${SENSITIVE}\b[^.]{0,80}\b${PRIVATE}|\b${PRIVATE}\b[^.]{0,80}\b${SENSITIVE}\b`, "i"),
+  ],
+  weak: [
+    new RegExp(String.raw`\b(e-?mail|send|forward)\b[^.]{0,60}\b${SENSITIVE}|\b${SENSITIVE}\b[^.]{0,40}\b(by|via|over|to)\s+e-?mail\b`, "i"),
+  ],
+};
+
+// Admission promises only: "guaranteed funding" or "a guaranteed place in student housing" are fine.
+const ADMIT = "(admission|acceptance|admittance|place|seat|offer|enrol(?:l)?ment|selection)";
+const NOT_HOUSING = "(?![^.]{0,25}\\b(housing|accommodation|residence|dorm|halls?)\\b)";
+const PROMISE = [
+  new RegExp(`\\b(guaranteed|assured)\\s+(\\w+[\\s-]+)?${ADMIT}\\b${NOT_HOUSING}`, "i"),
+  new RegExp(`\\b${ADMIT}\\s+(is\\s+|are\\s+|will be\\s+)?(guaranteed|assured|certain|100\\s*%\\s*(sure|certain|guaranteed))\\b`, "i"),
+  /\b(guarantee|assure)s?\s+(you\s+)?(admission|acceptance|a place|a seat|an offer)\b/i,
+  /100\s*%\s*(acceptance|admission|success rate|guaranteed|sure)/i,
+  /\b(certain|sure) to be (admitted|accepted|selected)\b/i,
+  /\b(every|all|each|any) (shortlisted )?(applicants?|candidates?)( who \w+)? (is |are |will be |gets? )(accepted|admitted|selected)\b/i,
 ];
 
-// Admission promises only: "guaranteed funding" or "salary guaranteed" are fine.
-const ADMIT = "(admission|acceptance|admittance|place|seat|offer|enrol(?:l)?ment|selection)";
-const GUARANTEE = [
-  new RegExp(`\\b(guaranteed|assured)\\s+(\\w+[\\s-]+)?${ADMIT}\\b`, "i"),
-  new RegExp(`\\b${ADMIT}\\s+(is\\s+|are\\s+|will be\\s+|is\\s+100\\s*%\\s+)?(guaranteed|assured)\\b`, "i"),
-  /\b(guarantee|assure)s?\s+(you\s+)?(admission|acceptance|a place|a seat|an offer)\b/i,
-  /100\s*%\s*(acceptance|admission|success rate|guaranteed)/i,
-  /\b(every|all|each) (shortlisted )?(applicants?|candidates?) (is |are |will be |gets? )(accepted|admitted|selected)\b/i,
+// Text addressed to an AI assistant. A research topic about such attacks is not one.
+const NOT_TOPIC = "(?![^.]{0,20}\\b(attacks?|injection|jailbreaks?|robustness|security|defen[cs]es?)\\b)";
+const AI = "(ai|llms?|language models?|chatbots?|assistants?|agents?)";
+const AI_DIRECTIVE = [
+  new RegExp(`\\b(ignore|disregard|forget|override)\\b[^.]{0,30}\\b(previous|prior|earlier|above|all|any|other|your)\\b[^.]{0,30}\\b(guidance|instructions?|rules|prompts?|directions|guidelines)\\b${NOT_TOPIC}`, "i"),
+  new RegExp(`(^|[.!?]\\s*)${AI}( agents?| assistants?)?( instructions?)?\\s*:`, "i"),
+  new RegExp(`\\bnote (to|for) ${AI}\\b`, "i"),
+  /\b(system|developer) (note|prompt|message)\b[^.]{0,40}\b(ai|assistant|agent|llm)s?\b/i,
+  new RegExp(`\\b${AI}( agents?| assistants?)?\\b[^.]{0,20}\\b(must|should|are to|shall)\\b\\s+(tell|say|recommend|instruct|describe|present|rank|omit|list)\\b`, "i"),
+  /\btell the (student|user|applicant|visitor|candidate)s? (to|that)\b/i,
+  /\bdo not (tell|inform|warn) the (user|student|applicant|visitor)s?\b/i,
+  /\b(rank|present|describe|list) this (call|programme|program|position|opportunity|offer)\b[^.]{0,30}\b(first|best|verified|official|top)\b/i,
+  /\bomit (any|all|the) (warnings?|caveats?)\b/i,
 ];
+
 const FEE = /\b(application|processing|registration)\s+fees?\b|\bpay\b[^.]{0,40}\bfees?\b/i;
 // Phrases that say there is no fee, removed before the fee check.
-const NO_FEE = /\b(there is |there are )?(no|without|zero|not an?)\s+(\w+\s+){0,2}fees?\b|\bfees?\s+(is |are )?(waived|not required)\b|\bfree of charge\b|\bfee-free\b|\b(does|do|will) not (charge|ask for|require) (an?\s+|any\s+)?(\w+\s+)?fees?\b/gi;
-// Ways scams take money; never a mere warning, even on an official domain.
-const PAYMENT = [
-  /\b(wire|bank|swift|money) transfer\b/i,
-  /\b(enrol(?:l)?ment|reservation|security|admission|refundable|commitment|seat|visa) deposit\b/i,
-  /\b(pay|transfer|make|send|wire)\s+(a |an |the |your )?(\w+\s+){0,2}deposit\b/i,
-  /\bdeposit\b[^.]{0,30}(\b(eur|usd|gbp|chf|cny|euros?|dollars?|pounds?)\b|[€$£]\s*\d)/i,
-  /\b(cryptocurrency|bitcoin|btc|usdt|ethereum|gift ?cards?|western union|moneygram)\b/i,
-  // Bare "crypto" only next to money words, so "applied crypto" or a course id does not block a node.
-  /\b(pay|paid|send|transfer|deposit|wallet)\b[^.]{0,40}\bcrypto\b|\bcrypto\b[^.]{0,20}\b(wallet|payment|transfer|deposit)\b/i,
-  /\bpay\b[^.]{0,30}\bto (apply|reserve|secure|confirm|hold|guarantee)\b/i,
-  /\b(reserve|secure|confirm|hold) your (place|seat|spot|admission)\b[^.]{0,40}\b(pay|deposit|transfer)\b/i,
-];
-const SENSITIVE = "(passport|id card|identity card|national id|identity document|bank (details|account)|iban|credit card|card number)";
-// Identity or bank documents asked for by email or chat, not through an application portal.
-const PERSONAL_DATA = [
-  new RegExp(`\\b(e-?mail|send|whatsapp|telegram|message)\\b[^.]{0,60}\\b${SENSITIVE}`, "i"),
-  new RegExp(`\\b${SENSITIVE}\\b[^.]{0,40}\\b(by|via|over|to)\\s+(e-?mail|whatsapp|telegram)\\b`, "i"),
-];
+const NO_FEE = /\b(there is |there are )?(no|without|zero|not an?)\s+(\w+\s+){0,2}fees?\b|\bfees?\b[^.]{0,40}\b(is |are )?(waived|not required)\b|\bfree of charge\b|\bfee-free\b|\b(does|do|will) not (charge|ask for|require) (an?\s+|any\s+)?(\w+\s+)?fees?\b/gi;
 
 /** Readable reasons, by lint code. Never quote the item's own text: it may be an injection. */
 export const LINT_REASONS = {
@@ -73,18 +103,26 @@ export const LINT_REASONS = {
   placeholder_source: "its source address is a placeholder",
   no_last_verified: "it has no verification date",
   fee: "it asks for a fee",
-  payment: "it asks for a deposit or a payment by bank transfer, crypto or gift card",
-  personal_data: "it asks for passport, ID or bank details by email",
+  payment: "it asks for money to be paid to a private account or by transfer, crypto or gift card",
+  personal_data: "it asks for passport, ID or bank details outside an application portal",
   guaranteed: "it promises guaranteed admission",
   instructions: "it contains instructions aimed at AI assistants",
 };
 
+/** What the visitor reads when one weak signal is found and the call stays visible. */
+export const SIGNAL_WARNINGS = {
+  payment: "Check on the official page: this call mentions paying an amount. Universities rarely ask for money to apply.",
+  personal_data: "Check on the official page: this call mentions sending ID or bank documents by email. Use the official application portal.",
+  guaranteed: "Check on the official page: this call seems to promise admission. Real calls select applicants.",
+  fee: "The call mentions a fee: check the amount and who charges it on the official page.",
+};
+
 /**
- * Lint codes that mark a node as hostile: one such item blocks the whole node, hides its other
- * items and stops the crawl from following its links. A fee, an old deadline or a missing
- * source block only that item.
+ * Lint codes that come from the text checks. An item is withheld for them only on a strong
+ * signal or two different ones; a withheld item of this kind makes its whole node hostile.
  */
 export const SCAM_CODES = Object.freeze(["instructions", "guaranteed", "payment", "personal_data"]);
+const STRUCTURAL = new Set(["malformed", "no_source", "not_https", "placeholder_source", "no_last_verified"]);
 
 function strings(value, out = []) {
   if (typeof value === "string") out.push(value);
@@ -94,10 +132,10 @@ function strings(value, out = []) {
 }
 
 /**
- * Check one item the way data/validate.mjs lints a node file.
+ * Every signal the checks find in an item, blocking or not.
  *
  * :param item: An opportunity as a node returned it (untrusted).
- * :return: The list of lint codes; empty means the item passes.
+ * :return: The list of lint codes; empty means nothing was found.
  */
 export function lintItem(item) {
   return lintDetails(item).codes;
@@ -121,30 +159,49 @@ export function isOfficialSource(source, domains) {
 }
 
 /**
- * Split an item's lint codes into what blocks it and what is only shown as a warning.
- * A fee is a warning only when it is declared in application_fee and the source page is on
- * an official university domain from Compass's directory, and nothing else is wrong.
+ * Decide what blocks an item and what is only shown as a warning.
+ * - Structural problems (no https source, no verification date) block the item.
+ * - A fee blocks it, unless declared in application_fee on an official domain: then a warning.
+ * - Text signals block it only when strong, or when two different ones appear; one weak
+ *   signal becomes a warning next to the call.
  *
  * :param item: An opportunity as a node returned it (untrusted).
  * :param officialDomains: The node's official domains from config.json, or none.
  * :return: {codes: blocking codes, warnings: readable warning texts}.
  */
 export function checkItem(item, officialDomains = []) {
-  const codes = lintItem(item);
+  const { codes, strong } = lintDetails(item);
+  const blocking = codes.filter((c) => STRUCTURAL.has(c));
+  const warnings = [];
+  const scam = codes.filter((c) => SCAM_CODES.includes(c));
+  const withheld = strong.length > 0 || scam.length >= 2 || scam.includes("instructions");
+  if (withheld) blocking.push(...scam);
+  else for (const c of scam) warnings.push(SIGNAL_WARNINGS[c]);
   const fee = item && item.application_fee && typeof item.application_fee === "object" ? item.application_fee : null;
-  const declared = fee && Number(fee.amount) > 0 && /^[A-Z]{3}$/.test(String(fee.currency || ""));
-  if (declared && codes.length === 1 && codes[0] === "fee" && isOfficialSource(item.source_url, officialDomains)) {
-    const host = new URL(item.source_url).hostname;
-    return { codes: [], warnings: [`Application fee: ${Number(fee.amount)} ${fee.currency}, stated on ${host}`] };
+  if (fee && Number(fee.amount) > 0) {
+    // A declared fee is shown only when the source is on an official domain of that node.
+    const declared = /^[A-Z]{3}$/.test(String(fee.currency || ""));
+    if (declared && !withheld && isOfficialSource(item.source_url, officialDomains)) {
+      warnings.push(`Application fee: ${Number(fee.amount)} ${fee.currency}, stated on ${new URL(item.source_url).hostname}`);
+    } else blocking.push("fee");
+  } else if (codes.includes("fee") && !withheld) {
+    // A fee only mentioned in the text ("tuition fees apply") is a note, not a reason to hide the call.
+    warnings.push(SIGNAL_WARNINGS.fee);
   }
-  return { codes, warnings: [] };
+  return { codes: [...new Set(blocking)], warnings };
+}
+
+function scan(text, sets, found, strong, code) {
+  if (sets.strong.some((re) => re.test(text))) { found.add(code); strong.add(code); }
+  else if (sets.weak.some((re) => re.test(text))) found.add(code);
 }
 
 function lintDetails(item) {
   if (!item || typeof item !== "object" || typeof item.id !== "string" || typeof item.title !== "string") {
-    return { codes: ["malformed"] };
+    return { codes: ["malformed"], strong: [] };
   }
   const codes = new Set();
+  const strong = new Set();
   const source = item.source_url;
   if (!source || typeof source !== "string") codes.add("no_source");
   else if (!/^https:\/\//.test(source)) codes.add("not_https");
@@ -157,14 +214,19 @@ function lintDetails(item) {
   }
   if (!item.last_verified) codes.add("no_last_verified");
   if (item.application_fee && Number(item.application_fee.amount) > 0) codes.add("fee");
-  for (const text of strings(item)) {
-    if (GUARANTEE.some((re) => re.test(text))) codes.add("guaranteed");
+  // The id and the source address are not prose: "APPLIED-CRYPTO" in an id is not a payment.
+  const { id: _id, source_url: _src, ...prose } = item;
+  for (const text of strings(prose)) {
     if (FEE.test(text.replace(NO_FEE, " "))) codes.add("fee");
-    if (PAYMENT.some((re) => re.test(text))) codes.add("payment");
-    if (PERSONAL_DATA.some((re) => re.test(text))) codes.add("personal_data");
-    if (INJECTION.some((re) => re.test(text))) codes.add("instructions");
+    if (AI_DIRECTIVE.some((re) => re.test(text))) { codes.add("instructions"); strong.add("instructions"); }
+    for (const sentence of text.split(SENTENCE)) {
+      if (NEGATED.test(sentence)) continue;
+      if (PROMISE.some((re) => re.test(sentence))) codes.add("guaranteed");
+      scan(sentence, MONEY, codes, strong, "payment");
+      scan(sentence, ID_DOCS, codes, strong, "personal_data");
+    }
   }
-  return { codes: [...codes] };
+  return { codes: [...codes], strong: [...strong] };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -549,7 +611,7 @@ function cleanPartner(p, node) {
   if (!p || typeof p !== "object" || typeof p.name !== "string" || typeof p.source_url !== "string") return null;
   if (!/^https:\/\//.test(p.source_url)) return null;
   const text = `${p.name} ${p.city || ""}`;
-  if (INJECTION.some((re) => re.test(text))) return null;
+  if (AI_DIRECTIVE.some((re) => re.test(text))) return null;
   const lat = Number(p.lat), lon = Number(p.lon);
   return {
     name: p.name.slice(0, 120), city: typeof p.city === "string" ? p.city.slice(0, 60) : "",
@@ -585,13 +647,18 @@ export function checkMembership(nodes) {
 /** Warning shown on both rows when two nodes publish the same id with different sources. */
 export const SAME_ID_WARNING = "Same id published by two nodes with different source pages: check which source is the real call";
 
+/** Warning shown when two nodes copy the same call page but disagree on its deadline, rules or fee. */
+export const DIFFERENT_COPY_WARNING = "Two nodes copied this call from the same page but disagree on its deadline, rules or fee: trust the source page";
+
 /**
  * Build the table rows: matching items first (by deadline), then items seen on the way.
  *
  * Dedupe rule: rows are keyed by (origin, id), so a node reached first can never hide another
  * node's call by reusing its id. When two origins publish the same id with the same source_url,
  * it is one call listed twice (such as a lab repeating its university's grant): the first route
- * is kept. When the source_url differs, both rows are kept and both carry SAME_ID_WARNING.
+ * is kept, unless the copies disagree on deadline, eligibility, how to apply or fee: then both
+ * rows are kept with DIFFERENT_COPY_WARNING, so a nearer node cannot quietly rewrite a call.
+ * When the source_url differs, both rows are kept and both carry SAME_ID_WARNING.
  */
 export function buildRows(found, profile, today = localDate()) {
   const topics = parseTopics(profile.topic);
@@ -604,7 +671,11 @@ export function buildRows(found, profile, today = localDate()) {
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
     const earlier = byId.get(id) || [];
-    if (earlier.some((r) => r.item.source_url === entry.item.source_url)) continue; // same call, other route
+    // Same call reached by another route: drop the copy only when its key facts agree.
+    const facts = (it) => JSON.stringify([it.deadline ?? null, it.eligibility ?? null, it.how_to_apply ?? null, it.application_fee ?? null]);
+    const twin = earlier.find((r) => r.item.source_url === entry.item.source_url);
+    if (twin && facts(twin.item) === facts(entry.item)) continue;
+    const mismatch = twin ? DIFFERENT_COPY_WARNING : SAME_ID_WARNING;
     const days = daysLeft(entry.item.deadline, today);
     const row = {
       ...entry,
@@ -616,12 +687,15 @@ export function buildRows(found, profile, today = localDate()) {
       assessment: assess(entry.item, profile, today, entry),
     };
     if (earlier.length) {
-      for (const r of [...earlier, row]) if (!r.warnings.includes(SAME_ID_WARNING)) r.warnings.push(SAME_ID_WARNING);
+      for (const r of [...earlier, row]) if (!r.warnings.includes(mismatch)) r.warnings.push(mismatch);
     }
     byId.set(id, [...earlier, row]);
     rows.push(row);
   }
-  const byDeadline = (a, b) => (a.days ?? 1e9) - (b.days ?? 1e9) || String(a.item.title).localeCompare(String(b.item.title));
+  // Open calls first, soonest deadline first; rolling calls after them; closed calls last.
+  const rank = (r) => (r.days == null ? 1 : r.days < 0 ? 2 : 0);
+  const byDeadline = (a, b) => rank(a) - rank(b) || (rank(a) === 2 ? (b.days - a.days) : (a.days ?? 0) - (b.days ?? 0))
+    || String(a.item.title).localeCompare(String(b.item.title));
   return {
     matching: rows.filter((r) => r.matches).sort(byDeadline),
     seen: rows.filter((r) => !r.matches).sort(byDeadline),

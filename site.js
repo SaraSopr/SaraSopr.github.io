@@ -173,13 +173,25 @@ export class AssistantMount {
    * card. Every decision goes into the receipt. "Always allow" counts as one allow, so each
    * later call is shown and logged too.
    */
+  /**
+   * A phone number, not a date or a year range: "after 2027-01-15", "2027-2028" and
+   * "31.01.2027" are dates the assistant may ask about.
+   */
+  static looksLikePhone(text) {
+    const withoutDates = String(text)
+      .replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g, " ")
+      .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g, " ")
+      .replace(/\b(19|20)\d{2}\s?[-–/]\s?(19|20)?\d{2}\b/g, " ");
+    return /(\+\d[\d\s().-]{7,}\d)|\b\d[\d\s().-]{8,}\d\b/.test(withoutDates);
+  }
+
   static async consent(info) {
     const text = String(info.requestText || "");
     const host = String(info.peerOrigin || "");
     let auto = null;
     if (!AssistantMount.trustedHosts().has(host)) {
       auto = "Compass did not reach this node in your search, or blocked it.";
-    } else if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text) || /\+?\d[\d\s().-]{7,}\d/.test(text)) {
+    } else if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text) || AssistantMount.looksLikePhone(text)) {
       auto = "The request looked like it contained personal data.";
     }
     const row = {
