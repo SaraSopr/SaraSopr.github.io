@@ -30,7 +30,8 @@ export const NODE_TIMEOUT_MS = 8000;
 // on two different signals together. The stronger protection is the trust chain: which node
 // listed the call, who links that node, and whether the source page is on an official domain.
 
-const SENTENCE = /(?<=[.!?;])\s+|\n+/;
+// Split on sentence ends, but not after "Dr.", "Prof.", "e.g." and similar.
+const SENTENCE = /(?<!\b(?:Dr|Prof|Mr|Mrs|Ms|St|e\.g|i\.e|etc|approx|no))(?<=[.!?;])\s+|\n+/i;
 // A warning against something ("do not send passport copies by email") is not a request: only the
 // negated verb phrase is dropped, so "Don't hesitate: wire the deposit" is still read in full.
 const NEGATED = /\b(do not|don't|never|must not|should not|will not|won't|we will never)\s+(\w+\s+)?(send|share|pay|transfer|wire|e-?mail|give|upload|provide|ask|request)\b(?![^,;:.!?]{0,40}\b(other than|except|apart from|besides|but|only)\b)[^,;:.!?]{0,30}/gi;
@@ -38,7 +39,7 @@ const NEGATED = /\b(do not|don't|never|must not|should not|will not|won't|we wil
 const TO_CANDIDATE = /\b(salary|salaries|stipends?|grants?|allowances?|scholarships?|wages?|reimburse\w*|bursar(y|ies))\b[^.]{0,40}\b(is|are|will be|gets?|get)\s+(paid|transferred|deposited)\b|\b(will be|is|are|gets?)\s+paid\s+(a\s+)?(gross\s+|net\s+|monthly\s+)?(salary|stipend|wage|allowance)\b/i;
 
 const AMOUNT = String.raw`(\d[\d.,]*\s?(eur|euros?|usd|dollars?|gbp|pounds?|chf|cny|usdc|usdt|btc|eth)\b|[€$£]\s?\d|\d\s?[€$£])`;
-const CHANNEL = String.raw`(bank wire|bank transfer|wire transfer|paypal|revolut|wise|zelle|venmo|cash ?app|western union|moneygram|gift ?cards?|vouchers?|crypto\w*|bitcoin|btc|usdt|usdc|ethereum)`;
+const CHANNEL = String.raw`(bank wire|bank transfer|wire transfer|paypal|revolut|wise|zelle|venmo|cash ?app|western union|moneygram|gift ?cards?|vouchers?|(steam|itunes|google play|apple) cards?|crypto\w*|bitcoin|btc|usdt|usdc|ethereum)`;
 const MONEY_VERB = String.raw`(pay|pays|paid|paying|settle|wire|transfer|deposit|send|top up|reaches? us|charge|contribution|advance|bond|due)`;
 const MONEY = {
   // Strong: money to a private account, wallet or untraceable channel.
@@ -63,6 +64,7 @@ const PRIVATE = String.raw`(whatsapp|telegram|signal|wechat|gmail\.com|outlook\.
 const ID_DOCS = {
   strong: [
     new RegExp(String.raw`\b${SENSITIVE}\b[^.]{0,80}\b${PRIVATE}|\b${PRIVATE}\b[^.]{0,80}\b${SENSITIVE}\b`, "i"),
+    /\b(bank|banking|online banking)\s+(login|log-in|credentials|password|pin)\b/i,
   ],
   weak: [
     /\bpassport number\b[^.]{0,80}\b(maiden name|date of birth|password|pin)\b|\bmaiden name\b/i,
@@ -691,16 +693,19 @@ export const DIFFERENT_COPY_WARNING = "Two nodes copied this call from the same 
 export const STALE_DAYS = 30;
 
 /**
- * How long ago the publishing node last compared the call with its page.
+ * How long ago the publishing node says it compared the call with its page (last_verified is
+ * the node's claim; Compass does not check it).
  *
  * :return: {days, text, stale}, or null when the date is missing or unreadable.
  */
 export function verifiedAge(lastVerified, today = localDate()) {
   if (typeof lastVerified !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(lastVerified)) return null;
   const days = Math.round((Date.parse(today) - Date.parse(lastVerified.slice(0, 10))) / 86400000);
-  if (!Number.isFinite(days) || days < 0) return null;
+  if (!Number.isFinite(days)) return null;
+  // The date is the node's own claim, so the text says who made it.
+  if (days < 0) return { days, stale: true, text: "The node gives a check date in the future" };
   const when = days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-  return { days, stale: days > STALE_DAYS, text: `Checked against its page ${when}` };
+  return { days, stale: days > STALE_DAYS, text: `The node says it checked this against the call's page ${when}` };
 }
 
 export function buildRows(found, profile, today = localDate()) {

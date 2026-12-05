@@ -343,7 +343,7 @@ export class App {
       .filter(Boolean).join(". "), td2);
     if (row.verified) {
       make("span", row.verified.stale ? "sub stale" : "sub checked", row.verified.stale
-        ? `${row.verified.text}: it may have changed, confirm on the call's page`
+        ? `${row.verified.text}: confirm on the call's page`
         : row.verified.text, td2);
     }
     const td3 = make("td", "route", null, tr);

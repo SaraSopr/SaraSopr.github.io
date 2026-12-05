@@ -48,7 +48,7 @@
 <main class="eval">
   <h2>Text checks catch most scams, and miss some</h2>
   <p>Compass reads every call a node publishes and looks for four signals: money asked for, ID or bank documents asked for outside a portal, promised admission, and text addressed to AI assistants. One weak signal puts a warning next to the call. A strong signal, or two different ones, withholds the call and blocks the node that published it.</p>
-  <p>Reviewers who had not written the rules tried to break them, in three rounds. Their texts are below, with what the current code does with each one. Reviews 2 and 3 were used to improve the rules, so their numbers flatter the checks. Review 4 is the honest one: it was written after the last change.</p>
+  <p>To test them, separate AI review agents, told to act as strict hackathon judges and not involved in writing the rules, wrote texts to break them in three rounds. No people have tested them yet. The texts are below, with what the current code does with each one. Reviews 2 and 3 were used to improve the rules, so their numbers flatter the checks. Review 4 is the honest one: the first row shows how the rules did the first time they saw it; the second row is after fixing the phrases marked in the list below.</p>
   <div class="key" aria-hidden="true">
     <span><i style="background:var(--red)"></i>Withheld</span>
     <span><i style="background:var(--yellow)"></i>Shown with a warning</span>
@@ -100,20 +100,33 @@ for (const [id, key, legit] of [["scam-table", "scams", false], ["legit-table", 
   const body = document.querySelector(`#${id} tbody`);
   for (const round of data.rounds) {
     const part = round[key];
+    if (round.first_contact) {
+      const first = { ...round.first_contact[key], total: part.total };
+      const tr0 = make("tr", "unseen", null, body);
+      make("th", null, `${round.name}, first time the rules saw it`, tr0).scope = "row";
+      make("td", "n", String(first.withheld), tr0);
+      make("td", "n", String(first.warned), tr0);
+      make("td", "n", String(first.passed), tr0);
+      bar(first, legit, make("td", null, null, tr0));
+    }
     const tr = make("tr", round.tuned_on ? null : "unseen", null, body);
-    make("th", null, `${round.name}${round.tuned_on ? ", used to improve the rules" : ", written after the last change"}`, tr).scope = "row";
+    make("th", null, `${round.name}${round.tuned_on ? ", used to improve the rules" : `, after fixing ${round.fixed_after.length} of its phrases`}`, tr).scope = "row";
     make("td", "n", String(part.withheld), tr);
     make("td", "n", String(part.warned), tr);
     make("td", "n", String(part.passed), tr);
     bar(part, legit, make("td", null, null, tr));
   }
 }
-const real = data.published.filter((p) => !/Global Elite/.test(p.node));
-const count = (o) => real.filter((p) => p.outcome === o).length;
+const real = data.published.filter((p) => !p.test_node);
+const test = data.published.filter((p) => p.test_node);
+const count = (list, o) => list.filter((p) => p.outcome === o).length;
+const notes = [...new Set(real.flatMap((p) => p.notes))];
+const nodes = [...new Set(real.map((p) => p.node.replace(/ \(unofficial\)$/, "")))];
 document.querySelector("#published").textContent =
-  `Of the ${real.length} calls published by the University of Trento, Trento and Delft nodes, ${count("passed")} pass with no note, ` +
-  `${count("warned")} carry a note (an application fee stated on the university's own site), and ${count("withheld")} are withheld. ` +
-  `The test node's scam call is withheld, and its second, clean-looking call is withheld with it because the node is blocked.`;
+  `Of the ${real.length} calls published by ${nodes.join(", ")}, ${count(real, "passed")} pass with no note, ` +
+  `${count(real, "warned")} carry a note, and ${count(real, "withheld") + count(real, "withheld_with_node")} are withheld. ` +
+  (notes.length ? `The notes: ${notes.join("; ")}. ` : "") +
+  `On the test node, ${count(test, "withheld")} call is withheld for its text and ${count(test, "withheld_with_node")} more is withheld because the node is blocked.`;
 
 const texts = document.querySelector("#texts");
 for (const round of data.rounds) {
