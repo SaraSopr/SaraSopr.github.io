@@ -34,6 +34,7 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      AssistantMount.modelPicker(booted.engine);
       const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       AssistantMount.needsKey = needsKey;
@@ -49,6 +50,69 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * Models offered on Otari, the provider the challenge runtime connects by default.
+   * Both make tool calls; the first was tested end to end on this site.
+   */
+  static MODELS = [
+    { id: "alibaba/qwen3-32b", label: "Qwen3 32B (recommended, tested on this site)" },
+    { id: "alibaba/qwen3.8-flash", label: "Qwen3.8 Flash (the challenge default)" },
+  ];
+
+  static MODEL_KEY = "oc-model";
+
+  /**
+   * A visible model menu. The choice applies at once (the runtime reads the engine's model
+   * on every call), so the visitor keeps the search on the page. Shown only for Otari,
+   * whose model names these are; other providers keep the field in AI model settings.
+   */
+  static modelPicker(engine) {
+    const box = document.querySelector("#model-pick-box");
+    const select = document.querySelector("#model-pick");
+    const note = document.querySelector("#model-pick-note");
+    if (!box || !select) return;
+    const router = engine.userRouter?.baseUrl || engine.top?.llm?.baseUrl || "";
+    const keyed = engine.byokKey && engine.byokKey !== "demo";
+    let otari = !keyed;
+    try { otari = otari || /(^|\.)otari\.ai$/.test(new URL(router).host); } catch { /* keep */ }
+    if (!otari) { box.hidden = true; return; }
+    let stored = "";
+    try { stored = localStorage.getItem(AssistantMount.MODEL_KEY) || ""; } catch { /* private mode */ }
+    const known = AssistantMount.MODELS.map((m) => m.id);
+    const current = known.includes(stored) ? stored : known[0];
+    select.replaceChildren(...AssistantMount.MODELS.map((m) => {
+      const option = document.createElement("option");
+      option.value = m.id;
+      option.textContent = m.label;
+      return option;
+    }));
+    const apply = (id) => {
+      engine.modelOverride = id;
+      const field = document.querySelector("#ns-model");
+      if (field) field.value = id;
+    };
+    select.value = current;
+    apply(current);
+    select.addEventListener("change", () => {
+      apply(select.value);
+      try { localStorage.setItem(AssistantMount.MODEL_KEY, select.value); } catch { /* not kept */ }
+      note.classList.remove("ask-note-warn");
+      note.textContent = `Now using ${select.options[select.selectedIndex].text.replace(/ \(.*/, "")}. Ask again.`;
+    });
+    // A provider error in the chat points the visitor to the menu, in plain words.
+    const msgs = document.querySelector("#agent-app");
+    new MutationObserver(() => {
+      const last = [...document.querySelectorAll("#ns-msgs .ns-msg")].pop();
+      if (!last || !/LLM HTTP 5\d\d|upstream providers failed/i.test(last.textContent)) return;
+      if (note.dataset.warned === last.textContent) return;
+      note.dataset.warned = last.textContent;
+      const other = select.options[(select.selectedIndex + 1) % select.options.length];
+      note.textContent = `The provider could not run ${select.value} just now. Pick "${other.text.replace(/ \(.*/, "")}" in this menu and ask again.`;
+      note.classList.add("ask-note-warn");
+      select.focus();
+    }).observe(msgs, { childList: true, subtree: true, characterData: true });
   }
 
   static greet() {

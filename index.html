@@ -161,6 +161,11 @@
         <p id="ask-note" class="status" role="status"></p>
       </form>
       <p id="assistant-status" class="small muted" role="status">Connecting the assistant… If this message stays, the assistant could not load. Search and results still work.</p>
+      <div id="model-pick-box" class="model-pick">
+        <label for="model-pick">AI model the agents use</label>
+        <select id="model-pick"></select>
+        <p id="model-pick-note" class="small muted" role="status">Every agent in the chain (Compass, Trento, Delft) runs on this model, with your key. If an answer ends in an error such as "LLM HTTP 502", the provider has trouble with that model: pick the other one and ask again.</p>
+      </div>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div data-ns-slot="chat"></div>

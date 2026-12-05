@@ -306,10 +306,11 @@ body > dialog button { margin-right: 8px; }
 }
 .ask.ask-labs { display: block; }
 #ask-form { display: flex; flex-direction: column; gap: 10px; }
-.ask-body > #ask-form { grid-column: 1; grid-row: 1 / span 2; }
+.ask-body > #ask-form { grid-column: 1; grid-row: 1 / span 3; }
+.ask-body > #model-pick-box { grid-column: 2; }
 .ask-body > #assistant-status { grid-column: 2; margin: 0; }
 .ask-body > #agent-app { grid-column: 2; }
-@media (max-width: 860px) { .ask-body > #ask-form, .ask-body > #assistant-status, .ask-body > #agent-app { grid-column: 1; grid-row: auto; } }
+@media (max-width: 860px) { .ask-body > #ask-form, .ask-body > #assistant-status, .ask-body > #model-pick-box, .ask-body > #agent-app { grid-column: 1; grid-row: auto; } }
 /* Labels sit on a light card so dots and borders behind them never cut the text. */
 .travel-frame .map-label.node { background: rgba(255, 255, 255, 0.9); padding: 3px 7px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(23, 33, 43, 0.08); }
 .travel-frame .map-label.node .uni-count { white-space: nowrap; }
@@ -322,3 +323,10 @@ body > dialog button { margin-right: 8px; }
   padding: .6rem .75rem;
   font-weight: 600;
 }
+
+/* The model menu sits right above the chat, so the visitor sees which model answers. */
+.model-pick { display: grid; gap: .3rem; margin: 0 0 .75rem; padding: .7rem .8rem; border: 1px solid #c9d3e6; border-radius: 6px; background: #f6f8fc; }
+.model-pick label { font-weight: 700; }
+.model-pick select { max-width: 28rem; padding: .35rem .4rem; font: inherit; }
+.model-pick p { margin: 0; }
+#model-pick-note.ask-note-warn { color: #6b3a00; background: #fff4e0; border-left: 4px solid #c77700; padding: .5rem .7rem; font-weight: 600; }
