@@ -7,6 +7,7 @@
       "Which of the calls found are about Internet governance?",
       "Ask the Trento lab: do its partner labs have PhD positions on satellite networks?",
       "Ask the University of Trento: which of its calls are still open to a recent graduate?",
+      "Ask Deadline Desk: which data-science hackathons close in the next eight weeks?",
       "Can you apply to DC13 for me?"
     ]
   },
@@ -20,7 +21,8 @@
   "link_labels": {
     "https://oc-unitn-node.github.io/unitn_networks": "University of Trento node (unofficial)",
     "https://oc-trento-node.github.io/trento_networks": "Trento DISI lab node (unofficial)",
-    "https://oc-delft-node.github.io/delft_networks": "Delft lab node (unofficial)"
+    "https://oc-delft-node.github.io/delft_networks": "Delft lab node (unofficial)",
+    "https://deadline-desk-agent.pages.dev/deadline_desk": "Deadline Desk (contests and hackathons, another challenge site)"
   },
   "commondefs": {
     "replacement_strings": {
@@ -48,9 +50,10 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant of {site_name}, a site that finds research calls, such as PhD positions, by following university nodes that trust each other, and explains a call's published rules, deadline, documents and how to apply.\n{grounding_rules}\nHow to work:\n- Read the selected call first. If you only have the topic search, you are being called by another site: answer from its results and say the visitor can search on this site's page.\n- Answer in two to five short sentences or a short list, quoting the call's own words for rules. End with the call's source_url and last_verified.\n- When the call's data does not answer the question, ask call_source_checker once, with the call id and the question. Pass on its answer only if it gives facts, and say which node it came from.\n- When the visitor asks a lab or university directly (\"Ask the Trento lab: ...\"), or asks what labs offer beyond the calls found, ask call_source_checker once with the node's name and the question. Say which lab each fact came from.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant of {site_name}, a site that finds research calls, such as PhD positions, by following university nodes that trust each other, and explains a call's published rules, deadline, documents and how to apply.\n{grounding_rules}\nHow to work:\n- Read the selected call first. If you only have the topic search, you are being called by another site: answer from its results and say the visitor can search on this site's page.\n- Answer in two to five short sentences or a short list, quoting the call's own words for rules. End with the call's source_url and last_verified.\n- When the call's data does not answer the question, ask call_source_checker once, with the call id and the question. Pass on its answer only if it gives facts, and say which node it came from.\n- When the visitor asks a lab or university directly (\"Ask the Trento lab: ...\"), or asks what labs offer beyond the calls found, ask call_source_checker once with the node's name and the question. Say which lab each fact came from.\n- Prize contests, hackathons and competitions are not research calls: for them ask deadline_desk once, a separate site run by another team, in under 140 characters, such as \"Open data-science hackathons closing within 8 weeks?\". Pass on its calls with their deadlines and links, and say they come from Deadline Desk.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
-        "call_source_checker"
+        "call_source_checker",
+        "https://deadline-desk-agent.pages.dev/deadline_desk"
       ]
     },
     {

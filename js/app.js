@@ -435,7 +435,8 @@ export class App {
     for (const chip of document.querySelectorAll(".chip-q")) {
       chip.addEventListener("click", () => {
         // The assistant may only ask labs this page's last search reached: search first.
-        if (!this.result) {
+        // A partner site outside the crawl (Deadline Desk) needs no search first.
+        if (!this.result && !chip.dataset.partner) {
           $("#ask-note").textContent = "Search the network first, so Compass knows which labs it can ask.";
           $("#search-btn").focus();
           return;

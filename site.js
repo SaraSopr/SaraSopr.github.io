@@ -16,7 +16,11 @@ export class AssistantMount {
   static trustedHosts() {
     const nodes = App.page?.result?.nodes || [];
     const allowed = new Set((AssistantMount.manifest?.allowed_peers || []).map((o) => new URL(o).host));
-    return new Set(nodes.filter((n) => n.state === "live").map((n) => new URL(n.origin).host).filter((h) => allowed.has(h)));
+    const hosts = nodes.filter((n) => n.state === "live").map((n) => new URL(n.origin).host);
+    // Partner sites outside the crawl (another team's site, such as Deadline Desk) come from
+    // Compass's own config, never from a node, and still need the visitor's card each time.
+    for (const p of App.page?.config?.partnerSites || []) hosts.push(new URL(p.origin).host);
+    return new Set(hosts.filter((h) => allowed.has(h)));
   }
 
   static async start() {
