@@ -357,7 +357,7 @@ export class App {
     const td4 = make("td", null, null, tr);
     make("span", `verdict ${row.assessment.verdict}`, row.assessment.label, td4);
     make("span", "sub", row.assessment.detail, td4);
-    for (const w of row.warnings || []) make("span", "sub fee-note", w, td4);
+    for (const w of row.warnings || []) make("span", /^Check on the official page/.test(w) ? "sub scam-note" : "sub fee-note", w, td4);
     const td5 = make("td", null, null, tr);
     if (/^https:\/\//.test(it.source_url)) {
       const a = make("a", "call-link", row.assessment.verdict === "not" ? "Read the rule" : "Open the call", td5);

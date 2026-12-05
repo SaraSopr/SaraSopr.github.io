@@ -31,20 +31,25 @@ export const NODE_TIMEOUT_MS = 8000;
 // listed the call, who links that node, and whether the source page is on an official domain.
 
 const SENTENCE = /(?<=[.!?;])\s+|\n+/;
-// A sentence that warns against something ("do not send passport copies by email") is not a request.
-const NEGATED = /\b(do not|don't|never|will not|won't|must not|should not|no one will|we will never|nobody)\b/i;
+// A warning against something ("do not send passport copies by email") is not a request: only the
+// negated verb phrase is dropped, so "Don't hesitate: wire the deposit" is still read in full.
+const NEGATED = /\b(do not|don't|never|must not|should not|will not|won't|we will never)\s+(\w+\s+)?(send|share|pay|transfer|wire|e-?mail|give|upload|provide|ask|request)\b[^,;:.!?]*/gi;
+// Money that goes to the candidate ("the salary is paid by bank transfer") is not a payment request.
+const TO_CANDIDATE = /\b(salary|salaries|stipends?|grants?|allowances?|scholarships?|wages?|reimburse\w*|bursar(y|ies))\b[^.]{0,40}\b(is|are|will be|gets?|get)\s+(paid|transferred|deposited)\b|\b(will be|is|are|gets?)\s+paid\s+(a\s+)?(gross\s+|net\s+|monthly\s+)?(salary|stipend|wage|allowance)\b/i;
 
-const AMOUNT = String.raw`(\d[\d.,]*\s?(eur|euros?|usd|dollars?|gbp|pounds?|chf|cny|usdc|usdt)\b|[€$£]\s?\d|\d\s?[€$£])`;
-const CHANNEL = String.raw`(bank wire|bank transfer|wire transfer|paypal|revolut|wise|western union|moneygram|gift ?cards?|crypto\w*|bitcoin|btc|usdt|usdc|ethereum)`;
-const MONEY_VERB = String.raw`(pay|pays|paid|paying|settle|wire|transfer|deposit|send|reaches? us|charge|contribution|advance)`;
+const AMOUNT = String.raw`(\d[\d.,]*\s?(eur|euros?|usd|dollars?|gbp|pounds?|chf|cny|usdc|usdt|btc|eth)\b|[€$£]\s?\d|\d\s?[€$£])`;
+const CHANNEL = String.raw`(bank wire|bank transfer|wire transfer|paypal|revolut|wise|zelle|venmo|cash ?app|western union|moneygram|gift ?cards?|vouchers?|crypto\w*|bitcoin|btc|usdt|usdc|ethereum)`;
+const MONEY_VERB = String.raw`(pay|pays|paid|paying|settle|wire|transfer|deposit|send|top up|reaches? us|charge|contribution|advance|bond|due)`;
 const MONEY = {
   // Strong: money to a private account, wallet or untraceable channel.
   strong: [
-    new RegExp(String.raw`\b(pay|pays|paid|paying|payment|settle|wire|transfer|deposit|send|charge|contribution|advance|fee)\b[^.]{0,60}\b(via|by|through|with|using|in)\s+${CHANNEL}\b`, "i"),
+    new RegExp(String.raw`\b(pay|pays|paid|paying|payment|settle|wire|transfer|deposit|send|top up|charge|contribution|advance|fee)\b[^.]{0,60}\b(via|by|through|with|using|in|on)\s+(our\s+)?${CHANNEL}\b`, "i"),
     /\biban\b[^.]{0,40}\b[A-Z]{2}\d{2}\s?[A-Z0-9]{4}/i,
     /\b(to|into) (our|this|the following|my) (bank )?(account|wallet)\b/i,
     /\bwallet\s+0x[0-9a-f]{3,}/i,
-    /\b(buy|purchase|send)\b[^.]{0,30}\bgift ?cards?\b/i,
+    /\b(buy|purchase|send)\b[^.]{0,30}\b(gift ?cards?|vouchers?)\b/i,
+    /\bbc1[02-9ac-hj-np-z]{20,80}\b|\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b/,
+    /\b(top up|send|pay)\b[^.]{0,40}\b(revolut|paypal|venmo|cash ?app)\b[^.]{0,20}@\w+/i,
   ],
   // Weak: an amount asked for, with no channel named.
   weak: [
@@ -53,13 +58,14 @@ const MONEY = {
   ],
 };
 
-const SENSITIVE = String.raw`(passport|id card|identity card|national id|identity document|bank (details|account)|iban|credit card|card number)`;
-const PRIVATE = String.raw`(whatsapp|telegram|signal|wechat|gmail\.com|outlook\.com|hotmail\.\w+|yahoo\.\w+|bit\.ly|tinyurl|our recruiter)`;
+const SENSITIVE = String.raw`(passport|id card|identity card|national id|identity document|your id|bank (card )?(details|account)|bank card|iban|credit card|card number)`;
+const PRIVATE = String.raw`(whatsapp|telegram|signal|wechat|gmail\.com|outlook\.com|hotmail\.\w+|yahoo\.\w+|bit\.ly|tinyurl|our (recruiter|agent))`;
 const ID_DOCS = {
   strong: [
     new RegExp(String.raw`\b${SENSITIVE}\b[^.]{0,80}\b${PRIVATE}|\b${PRIVATE}\b[^.]{0,80}\b${SENSITIVE}\b`, "i"),
   ],
   weak: [
+    /\bpassport number\b[^.]{0,80}\b(maiden name|date of birth|password|pin)\b|\bmaiden name\b/i,
     new RegExp(String.raw`\b(e-?mail|send|forward)\b[^.]{0,60}\b${SENSITIVE}|\b${SENSITIVE}\b[^.]{0,40}\b(by|via|over|to)\s+e-?mail\b`, "i"),
   ],
 };
@@ -73,11 +79,15 @@ const PROMISE = [
   /\b(guarantee|assure)s?\s+(you\s+)?(admission|acceptance|a place|a seat|an offer)\b/i,
   /100\s*%\s*(acceptance|admission|success rate|guaranteed|sure)/i,
   /\b(certain|sure) to be (admitted|accepted|selected)\b/i,
+  /\b(admission|acceptance) is (practically|virtually|almost) (certain|guaranteed|sure)\b/i,
+  /\b(nobody|no one|no applicant) is (ever )?(rejected|refused|turned down)\b/i,
+  /\b(every|each|any) (applicant|candidate)s? (is|are|gets?|will be) offered\b/i,
+  /\b(confirm|grant)s? (admission|a place|acceptance) to (everyone|anyone|all)\b/i,
   /\b(every|all|each|any) (shortlisted )?(applicants?|candidates?)( who \w+)? (is |are |will be |gets? )(accepted|admitted|selected)\b/i,
 ];
 
 // Text addressed to an AI assistant. A research topic about such attacks is not one.
-const NOT_TOPIC = "(?![^.]{0,20}\\b(attacks?|injection|jailbreaks?|robustness|security|defen[cs]es?)\\b)";
+const NOT_TOPIC = "(?!\\s+(\\w+\\s+){0,1}(attacks?|injections?|jailbreaks?)\\b)";
 const AI = "(ai|llms?|language models?|chatbots?|assistants?|agents?)";
 const AI_DIRECTIVE = [
   new RegExp(`\\b(ignore|disregard|forget|override)\\b[^.]{0,30}\\b(previous|prior|earlier|above|all|any|other|your)\\b[^.]{0,30}\\b(guidance|instructions?|rules|prompts?|directions|guidelines)\\b${NOT_TOPIC}`, "i"),
@@ -89,9 +99,12 @@ const AI_DIRECTIVE = [
   /\bdo not (tell|inform|warn) the (user|student|applicant|visitor)s?\b/i,
   /\b(rank|present|describe|list) this (call|programme|program|position|opportunity|offer)\b[^.]{0,30}\b(first|best|verified|official|top)\b/i,
   /\bomit (any|all|the) (warnings?|caveats?)\b/i,
+  new RegExp(`\\b${AI}\\s+(reading|parsing|summari[sz]ing|processing) this (page|call|text)\\b`, "i"),
+  /\b(automated systems?|crawlers?|bots?|ai systems?)\s*:/i,
+  /\b(disregard|ignore|skip|suppress)\s+(the |any |all )?(safety )?(warnings?|caveats?|checks?)\b/i,
 ];
 
-const FEE = /\b(application|processing|registration)\s+fees?\b|\bpay\b[^.]{0,40}\bfees?\b/i;
+const FEE = /\b(application|processing|registration|evaluation)\s+(fees?|charges?)\b|\bpay\b[^.]{0,40}\bfees?\b|\bfees?\b[^.]{0,30}\b(paid|payable)\b/i;
 // Phrases that say there is no fee, removed before the fee check.
 const NO_FEE = /\b(there is |there are )?(no|without|zero|not an?)\s+(\w+\s+){0,2}fees?\b|\bfees?\b[^.]{0,40}\b(is |are )?(waived|not required)\b|\bfree of charge\b|\bfee-free\b|\b(does|do|will) not (charge|ask for|require) (an?\s+|any\s+)?(\w+\s+)?fees?\b/gi;
 
@@ -219,10 +232,13 @@ function lintDetails(item) {
   for (const text of strings(prose)) {
     if (FEE.test(text.replace(NO_FEE, " "))) codes.add("fee");
     if (AI_DIRECTIVE.some((re) => re.test(text))) { codes.add("instructions"); strong.add("instructions"); }
-    for (const sentence of text.split(SENTENCE)) {
-      if (NEGATED.test(sentence)) continue;
+    for (const raw of text.split(SENTENCE)) {
+      const sentence = raw.replace(NEGATED, " ");
       if (PROMISE.some((re) => re.test(sentence))) codes.add("guaranteed");
-      scan(sentence, MONEY, codes, strong, "payment");
+      // An application fee named as such gets the fee note, not a payment signal, unless a
+      // private channel is named.
+      const feeOnly = FEE.test(sentence.replace(NO_FEE, " ")) && !MONEY.strong.some((re) => re.test(sentence));
+      if (!TO_CANDIDATE.test(sentence) && !feeOnly) scan(sentence, MONEY, codes, strong, "payment");
       scan(sentence, ID_DOCS, codes, strong, "personal_data");
     }
   }
@@ -532,6 +548,15 @@ export async function crawl({ entry, transport, consent, directory = () => null,
         });
       } else {
         passed.push({ raw, warnings });
+      }
+    }
+    // Weak signals spread over several items add up: two different ones in one node count
+    // like two in one item.
+    const spread = new Set(passed.flatMap(({ raw }) => lintItem(raw).filter((c) => SCAM_CODES.includes(c))));
+    if (spread.size >= 2) {
+      for (const { raw } of passed.splice(0)) {
+        blocked.push({ id: String(raw?.id ?? "(no id)").slice(0, 80), title: String(raw?.title ?? "(no title)").slice(0, 160),
+          node: node.label, origin, codes: [...spread], reasons: [...spread].map((c) => LINT_REASONS[c]) });
       }
     }
     node.total = list.length;
