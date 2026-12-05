@@ -15,7 +15,7 @@
             "Which of the calls found are about Internet governance?",
             "Ask the Trento lab: do its partner labs have PhD positions on satellite networks?",
             "Ask the University of Trento: which of its calls are still open to a recent graduate?",
-            "Ask Deadline Desk: which data-science hackathons close in the next eight weeks?",
+            "Ask Deadline Desk: which data-science challenges are still open?",
             "Can you apply to DC13 for me?"
         ]
     },
@@ -95,7 +95,7 @@ How to work:
 - Answer in two to five short sentences or a short list, quoting the call's own words for rules. End with the call's source_url and last_verified.
 - When the call's data does not answer the question, ask call_source_checker once, with the call id and the question. Pass on its answer only if it gives facts, and say which node it came from.
 - When the visitor asks a lab or university directly ("Ask the Trento lab: ..."), or asks what labs offer beyond the calls found, ask call_source_checker once with the node's name and the question. Say which lab each fact came from.
-- Prize contests, hackathons and competitions are not research calls: for them ask deadline_desk once, a separate site run by another team, in under 140 characters, such as "Open data-science hackathons closing within 8 weeks?". Pass on its calls with their deadlines and links, and say they come from Deadline Desk.
+- Prize contests, hackathons and competitions are not research calls: for them ask deadline_desk once, a separate site run by another team, in under 140 characters, such as "Which data-science challenges are open?". Pass on its calls with their deadlines and links, and say they come from Deadline Desk.
 {partner_rules}
 {cruse_rules}
 """,
