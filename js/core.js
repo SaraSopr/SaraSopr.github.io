@@ -687,6 +687,22 @@ export const DIFFERENT_COPY_WARNING = "Two nodes copied this call from the same 
  * rows are kept with DIFFERENT_COPY_WARNING, so a nearer node cannot quietly rewrite a call.
  * When the source_url differs, both rows are kept and both carry SAME_ID_WARNING.
  */
+/** Days after which a copied call counts as stale: its page may have changed. */
+export const STALE_DAYS = 30;
+
+/**
+ * How long ago the publishing node last compared the call with its page.
+ *
+ * :return: {days, text, stale}, or null when the date is missing or unreadable.
+ */
+export function verifiedAge(lastVerified, today = localDate()) {
+  if (typeof lastVerified !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(lastVerified)) return null;
+  const days = Math.round((Date.parse(today) - Date.parse(lastVerified.slice(0, 10))) / 86400000);
+  if (!Number.isFinite(days) || days < 0) return null;
+  const when = days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  return { days, stale: days > STALE_DAYS, text: `Checked against its page ${when}` };
+}
+
 export function buildRows(found, profile, today = localDate()) {
   const topics = parseTopics(profile.topic);
   const seenKeys = new Set();
@@ -712,6 +728,7 @@ export function buildRows(found, profile, today = localDate()) {
       countdown: countdownText(days, entry.item.deadline === null),
       warnings: [...(entry.warnings || [])],
       assessment: assess(entry.item, profile, today, entry),
+      verified: verifiedAge(entry.item.last_verified, today),
     };
     if (earlier.length) {
       for (const r of [...earlier, row]) if (!r.warnings.includes(mismatch)) r.warnings.push(mismatch);

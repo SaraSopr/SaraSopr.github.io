@@ -226,6 +226,8 @@ export class App {
     // A link with no public source is asked about one by one, even after "contact every linked node".
     const allowAllButton = $("#consent-allow-all");
     if (allowAllButton) allowAllButton.hidden = Boolean(node.unverifiedLink);
+    const allowAllNote = document.querySelector("#consent-dialog .dialog-note");
+    if (allowAllNote) allowAllNote.hidden = Boolean(node.unverifiedLink);
     return new Promise((resolve) => {
       const done = () => {
         dialog.removeEventListener("close", done);
@@ -339,6 +341,11 @@ export class App {
     const typeText = (TYPE[it.type] || String(it.type || "")) + (it.duration_months ? `, ${it.duration_months} months` : "");
     make("span", "sub", [host, typeText]
       .filter(Boolean).join(". "), td2);
+    if (row.verified) {
+      make("span", row.verified.stale ? "sub stale" : "sub checked", row.verified.stale
+        ? `${row.verified.text}: it may have changed, confirm on the call's page`
+        : row.verified.text, td2);
+    }
     const td3 = make("td", "route", null, tr);
     td3.setAttribute("aria-label", `Reached via ${row.path.join(", then ")}`);
     row.path.forEach((stop, i) => {

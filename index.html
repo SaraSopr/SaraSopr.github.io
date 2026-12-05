@@ -88,7 +88,7 @@
         </select>
         <span id="university-hint" class="hint">Some places are only for a university's own students. Checked here, never sent.</span>
       </label>
-      <label>What you are looking for
+      <label class="topic-field">What you are looking for
         <input name="topic" value="PhD in satellite or underwater networks, space or security" autocomplete="off" aria-describedby="topic-hint">
         <span id="topic-hint" class="hint">Topics, separated by “or” or commas. Matched here, never sent.</span>
       </label>
@@ -189,7 +189,7 @@
 </details>
 
 <footer class="site-footer">
-  <p>Opportunity Compass is an unofficial demo for the Open Agentic Web Challenge. Code crawls the nodes and decides; the assistant only explains. Its agent network is public: <a href="opportunity_compass.network.json">network file</a>, <a href="agent-manifest.json">manifest</a>.</p>
+  <p>Opportunity Compass is an unofficial demo for the Open Agentic Web Challenge. Code crawls the nodes and decides; the assistant only explains. Its agent network is public: <a href="opportunity_compass.network.json">network file</a>, <a href="agent-manifest.json">manifest</a>. <a href="checks.html">How well the checks work</a>, with the texts reviewers wrote to break them.</p>
 </footer>
 
 <dialog id="consent-dialog" aria-labelledby="consent-title">
@@ -206,8 +206,9 @@
     <div class="dialog-actions">
       <button value="allow" id="consent-allow" class="btn-primary">Contact this node</button>
       <button value="skip" class="btn-outline">Skip it</button>
-      <button value="allow-all" id="consent-allow-all" class="btn-link">Contact every linked node in this search</button>
+      <button value="allow-all" id="consent-allow-all" class="btn-outline blue">Contact every linked node in this search</button>
     </div>
+    <p class="small muted dialog-note">"Every linked node" still stops to ask for any link that has no public source.</p>
   </form>
 </dialog>
 </body>
